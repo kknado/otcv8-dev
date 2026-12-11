@@ -40,7 +40,7 @@ jobs:
         timeout-minutes: 12
       - name: Save tested executable and first frame
         run: |
-          tar -czf otc-arm64.tar.gz otclient 1-ci.png
+          tar -czf otc-arm64.tar.gz otclient 1-ci.png -C build-arm64 licenses
           shasum -a 256 otc-arm64.tar.gz > otc-arm64.tar.gz.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -52,7 +52,7 @@ jobs:
           if-no-files-found: error
       - name: Save executable for diagnosis after a failed test
         if: failure() && steps.compile.outcome == 'success'
-        run: tar -czf otc-arm64-debugging.tar.gz otclient
+        run: tar -czf otc-arm64-debugging.tar.gz otclient -C build-arm64 licenses
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure() && steps.compile.outcome == 'success'
         with:

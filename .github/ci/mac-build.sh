@@ -54,3 +54,7 @@ cmake -S . -B build-arm64 -G Ninja \
   -DBZIP2_LIBRARY_RELEASE="$sdk/usr/lib/libbz2.tbd" -DBZIP2_INCLUDE_DIR="$sdk/usr/include"
 cmake --build build-arm64 --parallel 3 --target otclient -- -k 0
 install -m 755 build-arm64/otclient ./otclient
+mkdir -p build-arm64/licenses
+cp LICENSE build-arm64/licenses/OTCv8.txt
+cp "$glew/LICENSE.txt" build-arm64/licenses/GLEW.txt
+cp "$boost/LICENSE_1_0.txt" build-arm64/licenses/Boost.txt

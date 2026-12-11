@@ -15,7 +15,8 @@ fetch https://archives.boost.io/release/1.76.0/source/boost_1_76_0.tar.bz2 boost
 tar -xjf boost.tar.bz2
 cd boost_1_76_0
 ./bootstrap.sh --with-toolset=clang --with-libraries=filesystem,system
-./b2 -j3 toolset=clang cxxstd=17 link=static variant=release --layout=system stage
+./b2 -j3 toolset=clang cxxstd=17 define=BOOST_NO_CXX98_FUNCTION_BASE \
+  link=static variant=release --layout=system stage
 boost="$PWD"
 cd "$deps"
 
@@ -39,7 +40,7 @@ cmake -S . -B build-arm64 -G Ninja \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PROJECT_INCLUDE="$root/.github/ci/mac-pch.cmake" \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
-  "-DCMAKE_CXX_FLAGS=-Wno-c++11-narrowing -DGLEW_APPLE_GLX -DGLEW_NO_GLU -I$boost -I$glew/include -I/opt/X11/include" \
+  "-DCMAKE_CXX_FLAGS=-Wno-c++11-narrowing -DBOOST_NO_CXX98_FUNCTION_BASE -DGLEW_APPLE_GLX -DGLEW_NO_GLU -I$boost -I$glew/include -I/opt/X11/include" \
   "-DCMAKE_EXE_LINKER_FLAGS=-L/opt/X11/lib" \
   -DBOOST_ROOT="$boost" -DBOOST_LIBRARYDIR="$boost/stage/lib" -DBoost_NO_SYSTEM_PATHS=ON \
   -DLUAJIT=OFF -DLUA_INCLUDE_DIR="$lua/include/luajit-2.1" -DLUA_LIBRARY="$lua/lib/libluajit-5.1.dylib" \

@@ -1,4 +1,54 @@
+diff --git a/src/framework/luaengine/luainterface.cpp b/src/framework/luaengine/luainterface.cpp
+index 4f4357a..1ba339f 100644
+--- a/src/framework/luaengine/luainterface.cpp
++++ b/src/framework/luaengine/luainterface.cpp
+@@ -122,7 +122,7 @@ void LuaInterface::registerClass(const std::string& className, const std::string
+     setField("__newindex", klass_mt);
+     pushCppFunction(&LuaInterface::luaObjectEqualEvent);
+     setField("__eq", klass_mt);
+-    pushCppFunction(&LuaInterface::luaObjectCollectEvent);
++    pushCFunction(&LuaInterface::luaObjectCollectEvent);
+     setField("__gc", klass_mt);
+ 
+     // set some fields that will be used later in metatable
+@@ -293,10 +293,10 @@ int LuaInterface::luaObjectEqualEvent(LuaInterface* lua)
+     return 1;
+ }
+ 
+-int LuaInterface::luaObjectCollectEvent(LuaInterface* lua)
++int LuaInterface::luaObjectCollectEvent(lua_State* L)
+ {
+-    // gets object pointer
+-    auto objPtr = static_cast<LuaObjectPtr*>(lua->popUserdata());
++    // LuaJIT can run finalizers on its own Lua stack.
++    auto objPtr = static_cast<LuaObjectPtr*>(lua_touserdata(L, 1));
+     VALIDATE(objPtr);
+ 
+     // resets pointer to decrease object use count
+@@ -718,7 +718,7 @@ int LuaInterface::luaCppFunctionCallback(lua_State* L)
+ 
+ int LuaInterface::luaCollectCppFunction(lua_State* L)
+ {
+-    auto funcPtr = static_cast<LuaCppFunctionPtr*>(g_lua.popUserdata());
++    auto funcPtr = static_cast<LuaCppFunctionPtr*>(lua_touserdata(L, 1));
+     VALIDATE(funcPtr);
+     funcPtr->reset();
+     g_lua.m_totalFuncRefs--;
+diff --git a/src/framework/luaengine/luainterface.h b/src/framework/luaengine/luainterface.h
+index c884a20..adbe9c9 100644
+--- a/src/framework/luaengine/luainterface.h
++++ b/src/framework/luaengine/luainterface.h
+@@ -134,7 +134,7 @@ private:
+     /// for any LuaObject that have no references left in lua environment
+     /// anymore, thus this creates the possibility of holding an object
+     /// existence by lua until it got no references left
+-    static int luaObjectCollectEvent(LuaInterface* lua);
++    static int luaObjectCollectEvent(lua_State* L);
+ 
+ public:
+     /// Loads and runs a script, any errors are printed to stdout and returns false
 diff --git a/src/framework/util/point.h b/src/framework/util/point.h
+index 1bb4cd0..5d8671a 100644
 --- a/src/framework/util/point.h
 +++ b/src/framework/util/point.h
 @@ -77,7 +77,7 @@ public:

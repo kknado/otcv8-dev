@@ -5,7 +5,7 @@ on:
       build_image:
         description: Build host (GitHub M1, or getmac-sequoia for M4 only on GetMac Free)
         type: choice
-        default: xcode-27
+        default: macos-15
         options:
           - macos-15
           - macos-26

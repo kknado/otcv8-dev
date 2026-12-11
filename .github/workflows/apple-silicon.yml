@@ -35,6 +35,7 @@ jobs:
           persist-credentials: false
       - run: bash .github/ci/mac-setup.sh ${{ inputs.build_image == 'getmac-sequoia' && 'M4' || 'M1' }}
       - run: bash .github/ci/mac-build.sh
+        id: compile
       - run: bash .github/ci/mac-test.sh
         timeout-minutes: 12
       - name: Save tested executable and first frame
@@ -49,6 +50,15 @@ jobs:
             otc-arm64.tar.gz.sha256
           retention-days: 1
           if-no-files-found: error
+      - name: Save executable for diagnosis after a failed test
+        if: failure() && steps.compile.outcome == 'success'
+        run: tar -czf otc-arm64-debugging.tar.gz otclient
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure() && steps.compile.outcome == 'success'
+        with:
+          name: OTCv8-arm64-failed-test
+          path: otc-arm64-debugging.tar.gz
+          retention-days: 1
 
   m4:
     name: Test the same executable on M4

@@ -46,7 +46,15 @@ fi
 
 # This is the project's own graphical test suite, including both offline replays.
 # The completion marker also catches any early exit with a zero status.
-./otclient --test 2>&1 | tee "$RUNNER_TEMP/otclient-test.log"
+if ./otclient --test 2>&1 | tee "$RUNNER_TEMP/otclient-test.log"; then
+  :
+else
+  status=${PIPESTATUS[0]}
+  if (( status >= 128 )); then
+    xcrun lldb --batch -o run -k 'thread backtrace all' -- ./otclient --test || true
+  fi
+  exit 1
+fi
 for marker in 'Test 860 and bot' 'Test 1098 and bot' '[TEST] Finished tests. Exiting...'; do
   grep -F "$marker" "$RUNNER_TEMP/otclient-test.log"
 done

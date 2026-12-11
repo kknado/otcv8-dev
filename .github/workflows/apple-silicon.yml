@@ -52,7 +52,7 @@ jobs:
     name: Test the same executable on M4
     needs: m1
     if: github.event.repository.visibility == 'public' && inputs.test_m4
-    runs-on: getmac-sequoia
+    runs-on: ${{ inputs.m1_image == 'macos-26' && 'getmac-tahoe' || 'getmac-sequoia' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

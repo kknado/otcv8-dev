@@ -2,6 +2,13 @@ name: OTCv8 Apple Silicon
 on:
   workflow_dispatch:
     inputs:
+      m1_image:
+        description: Standard GitHub M1 image (use the other image if the queue is busy)
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
       test_m4:
         description: Test the M1 binary on GetMac M4 (connect a Free project first)
         type: boolean
@@ -18,7 +25,7 @@ jobs:
   m1:
     name: Build and test on M1
     if: github.event.repository.visibility == 'public'
-    runs-on: macos-15
+    runs-on: ${{ inputs.m1_image == 'macos-26' && 'macos-26' || 'macos-15' }}
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

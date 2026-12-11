@@ -1,0 +1,62 @@
+name: OTCv8 Apple Silicon
+on:
+  workflow_dispatch:
+    inputs:
+      test_m4:
+        description: Test the M1 binary on GetMac M4 (connect a Free project first)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  m1:
+    name: Build and test on M1
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-15
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: bash .github/ci/mac-setup.sh M1
+      - run: bash .github/ci/mac-build.sh
+      - run: bash .github/ci/mac-test.sh
+        timeout-minutes: 12
+      - name: Save tested executable and first frame
+        run: |
+          tar -czf otc-arm64.tar.gz otclient 1-ci.png
+          shasum -a 256 otc-arm64.tar.gz > otc-arm64.tar.gz.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: OTCv8-arm64
+          path: |
+            otc-arm64.tar.gz
+            otc-arm64.tar.gz.sha256
+          retention-days: 1
+          if-no-files-found: error
+
+  m4:
+    name: Test the same executable on M4
+    needs: m1
+    if: github.event.repository.visibility == 'public' && inputs.test_m4
+    runs-on: getmac-sequoia
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: OTCv8-arm64
+      - run: |
+          shasum -a 256 -c otc-arm64.tar.gz.sha256
+          tar -xzf otc-arm64.tar.gz otclient
+      - run: bash .github/ci/mac-setup.sh M4
+      - run: bash .github/ci/mac-test.sh
+        timeout-minutes: 12

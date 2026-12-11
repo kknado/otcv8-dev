@@ -30,6 +30,7 @@ xcrun clang -arch arm64 -O2 -DGLEW_STATIC -DGLEW_APPLE_GLX -DGLEW_NO_GLU \
 xcrun ar rcs libGLEW.a glew.o
 
 cd "$root"
+git apply .github/ci/apple-clang.patch
 sdk="$(xcrun --show-sdk-path)"
 ssl="$(brew --prefix openssl@3)"
 zip="$(brew --prefix libzip)"
@@ -51,5 +52,5 @@ cmake -S . -B build-arm64 -G Ninja \
   -DLIBZIP_INCLUDE_DIR_ZIP="$zip/include" -DLIBZIP_INCLUDE_DIR_ZIPCONF="$zip/include" \
   -DZLIB_LIBRARY="$sdk/usr/lib/libz.tbd" -DZLIB_INCLUDE_DIR="$sdk/usr/include" \
   -DBZIP2_LIBRARY_RELEASE="$sdk/usr/lib/libbz2.tbd" -DBZIP2_INCLUDE_DIR="$sdk/usr/include"
-cmake --build build-arm64 --parallel 3 --target otclient
+cmake --build build-arm64 --parallel 3 --target otclient -- -k 0
 install -m 755 build-arm64/otclient ./otclient

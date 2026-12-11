@@ -2,14 +2,15 @@ name: OTCv8 Apple Silicon
 on:
   workflow_dispatch:
     inputs:
-      m1_image:
-        description: Standard GitHub M1 image (choose another if the queue is busy)
+      build_image:
+        description: Build host (GitHub M1, or getmac-sequoia for M4 only on GetMac Free)
         type: choice
         default: macos-15
         options:
           - macos-15
           - macos-26
           - xcode-27
+          - getmac-sequoia
       test_m4:
         description: Test the M1 binary on GetMac M4 (connect a Free project first)
         type: boolean
@@ -23,16 +24,16 @@ defaults:
     shell: bash
 
 jobs:
-  m1:
-    name: Build and test on M1
+  build:
+    name: Build and test on ${{ inputs.build_image == 'getmac-sequoia' && 'M4' || 'M1' }}
     if: github.event.repository.visibility == 'public'
-    runs-on: ${{ inputs.m1_image == 'xcode-27' && 'xcode-27' || inputs.m1_image == 'macos-26' && 'macos-26' || 'macos-15' }}
-    timeout-minutes: 100
+    runs-on: ${{ contains(fromJSON('["macos-15","macos-26","xcode-27","getmac-sequoia"]'), inputs.build_image) && inputs.build_image || 'macos-15' }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - run: bash .github/ci/mac-setup.sh M1
+      - run: bash .github/ci/mac-setup.sh ${{ inputs.build_image == 'getmac-sequoia' && 'M4' || 'M1' }}
       - run: bash .github/ci/mac-build.sh
       - run: bash .github/ci/mac-test.sh
         timeout-minutes: 12
@@ -51,9 +52,9 @@ jobs:
 
   m4:
     name: Test the same executable on M4
-    needs: m1
-    if: github.event.repository.visibility == 'public' && inputs.test_m4
-    runs-on: ${{ inputs.m1_image == 'xcode-27' && 'getmac-golden-gate-rc' || inputs.m1_image == 'macos-26' && 'getmac-tahoe' || 'getmac-sequoia' }}
+    needs: build
+    if: github.event.repository.visibility == 'public' && inputs.test_m4 && inputs.build_image != 'getmac-sequoia'
+    runs-on: ${{ inputs.build_image == 'xcode-27' && 'getmac-golden-gate-rc' || inputs.build_image == 'macos-26' && 'getmac-tahoe' || 'getmac-sequoia' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
